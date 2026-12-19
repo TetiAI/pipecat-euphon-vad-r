@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipecat-euphon-vad-r"
+version = "0.1.0"
+description = "Euphon VAD-R for Pipecat: voice activity, end of turn and real interruptions from one small local model"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "TetiAI S.r.l." }]
+requires-python = ">=3.11"
+keywords = ["pipecat", "vad", "turn-detection", "end-of-turn", "barge-in", "voice-agent"]
+dependencies = ["pipecat-ai>=1.16,<2", "euphon-vad-r>=1.1.2,<2", "numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[project.urls]
+Repository = "https://github.com/TetiAI/pipecat-euphon-vad-r"
+Changelog = "https://github.com/TetiAI/pipecat-euphon-vad-r/blob/main/CHANGELOG.md"
+Model = "https://huggingface.co/tetiai/euphon-vad-r"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
