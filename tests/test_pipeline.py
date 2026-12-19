@@ -142,6 +142,18 @@ async def test_still_talking_when_the_agent_stops(euphon):
     assert [s for s in story(down) if s != "interruption"] == ["started", "stopped"]
 
 
+@pytest.mark.parametrize(
+    "script",
+    [
+        [(1.0, TALK, 0), (0.4, TALK, 8000), (0.6, TALK, 0), (1.0, QUIET, 0)],  # "mm-hm" over the user's words
+        [(1.0, TALK, 0), (0.3, QUIET, 0), (0.1, QUIET, 8000), (0.3, MHM, 8000), (0.6, TALK, 0), (1.0, QUIET, 0)],  # in a pause
+    ],
+)
+async def test_a_reaction_of_the_agent_does_not_break_the_turn(euphon, script):
+    down = await play(euphon, script)
+    assert [s for s in story(down) if s != "interruption"] == ["started", "stopped"]
+
+
 async def test_two_turns(euphon):
     turn = [(0.6, TALK, 0), (0.9, QUIET, 0)]
     down = await play(euphon, [*turn, (0.8, QUIET, 8000), (0.4, QUIET, 0), *turn])

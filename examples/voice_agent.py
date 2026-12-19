@@ -29,7 +29,7 @@ from pipecat_euphon_vad_r import EuphonEventFrame, EuphonVADR
 
 
 class EventLog(FrameProcessor):
-    """Prints what the model hears."""
+    """Prints the events of the model, `backchannel` included. What to do with them is up to the app."""
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)

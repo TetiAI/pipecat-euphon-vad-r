@@ -50,16 +50,18 @@ The input must be 16 kHz, which is Pipecat's default (`audio_in_sample_rate`). T
 
 ### Reactions and other events
 
-The model's events are pushed downstream as `EuphonEventFrame`:
+The model's events are pushed downstream as `EuphonEventFrame`. `backchannel` means that a short reaction from the bot fits here, while the user goes on speaking:
 
 ```python
 class Reactions(FrameProcessor):
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
         if isinstance(frame, EuphonEventFrame) and frame.event == "backchannel":
-            ...  # play a short "mm-hm"
+            ...  # frame.time, frame.data["probability"]: your app decides what to do
         await self.push_frame(frame, direction)
 ```
+
+The plugin only sends the event: it never speaks or plays anything. If your app does, the user's turn stays open. For fewer events use `EuphonVADR(options={"reaction_rate": "low"})`, and `"off"` for none.
 
 The events are listed in the [model card](https://huggingface.co/tetiai/euphon-vad-r#events).
 
