@@ -15,7 +15,9 @@ class EuphonEventFrame(SystemFrame):
             ``user_backchannel``, ``backchannel``, ``filler``, ``user_laugh``,
             ``raised_voice``, ``whisper`` or ``filled_pause``.
         time: Seconds of user audio heard so far.
-        data: Extra fields of the event, such as ``probability``.
+        data: Extra fields of the event, such as ``probability``. With ``EuphonVADR(reactions=True)``,
+            ``backchannel`` also has ``reaction`` (``continuer``, ``empathy``, ``positive``... or ``none``:
+            better to say nothing), ``reaction_score`` and ``reaction_late``.
     """
 
     event: str = ""

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from euphon_vadr.events import END_OF_TURN, SPEECH_START
+import asyncio
+
+from euphon_vadr.events import BACKCHANNEL, END_OF_TURN, SPEECH_START
 from loguru import logger
 from pipecat.audio.turn.base_turn_analyzer import BaseTurnAnalyzer, BaseTurnParams, EndOfTurnState
-from pipecat.frames.frames import BotStartedSpeakingFrame, Frame, InputAudioRawFrame
+from pipecat.frames.frames import BotStartedSpeakingFrame, Frame, InputAudioRawFrame, InterimTranscriptionFrame, TranscriptionFrame
 from pipecat.metrics.metrics import MetricsData, TurnMetricsData
 from pipecat.turns.user_start import BaseUserTurnStartStrategy
 
@@ -57,13 +59,21 @@ class EuphonUserTurnStartStrategy(BaseUserTurnStartStrategy):
         """
         if isinstance(frame, BotStartedSpeakingFrame):
             self._check_agent_audio()
+        if isinstance(frame, (TranscriptionFrame, InterimTranscriptionFrame)):
+            self._engine.user_said(frame.text, final=isinstance(frame, TranscriptionFrame))
         if not isinstance(frame, InputAudioRawFrame):
             return
         self._check_vad()
+        is_open = self._engine.turn_open
+        if is_open and not self._was_open:
+            self._engine.user_turn_started()
         while self._events:
             e = self._events.popleft()
-            await self.push_frame(EuphonEventFrame(event=e.type, time=round(e.t, 3), data=dict(e.data)))
-        is_open = self._engine.turn_open
+            data = dict(e.data)
+            if e.type == BACKCHANNEL and self._engine.reactor is not None:
+                r = await asyncio.to_thread(self._engine.reaction)
+                data.update(reaction=r.type, reaction_score=round(r.score, 3), reaction_late=r.late)
+            await self.push_frame(EuphonEventFrame(event=e.type, time=round(e.t, 3), data=data))
         if is_open and not self._was_open:
             self._was_open = True
             await self.report_user_turn_started()

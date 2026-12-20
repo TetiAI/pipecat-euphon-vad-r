@@ -66,6 +66,7 @@ class EuphonVADR:
         model_path: str | Path | None = None,
         variant: str = "int8",
         options: dict[str, Any] | None = None,
+        reactions: bool | dict[str, Any] = False,
     ):
         """Prepare a conversation. The first one of the process loads the model, and downloads it
         from Hugging Face if it is not there yet.
@@ -75,6 +76,9 @@ class EuphonVADR:
             variant: ``int8`` (default) or ``fp32``, when the model is downloaded.
             options: Decision settings that replace the calibrated ones stored in the model,
                 e.g. ``{"eot_min_silence_ms": 400, "eot_threshold": 0.47}``.
+            reactions: True to say also *which* reaction fits at each ``backchannel`` event, read from the
+                transcript by Euphon Backchannel-R (``pip install "pipecat-euphon-vad-r[reactions]"``). A dict
+                is passed to ``Reactor.from_pretrained``, e.g. ``{"bits": 4, "expressiveness": 0.5}``.
         """
         options = {**(options or {}), "emit_speech_prob": True}
         self._listener = Listener(shared_session(model_path, variant), options=options)
@@ -84,6 +88,15 @@ class EuphonVADR:
         self._subscribers: list[deque[Event]] = []
         self.frames = 0
         self.agent_audio_seen = False
+        self.reactor = None
+        self._agent_line: list[str] = []
+        if reactions:
+            try:
+                from euphon_backchannel import Reactor
+            except ImportError as e:
+                raise ImportError('reactions=True needs: pip install "pipecat-euphon-vad-r[reactions]"') from e
+            self.reactor = Reactor.from_pretrained(**(reactions if isinstance(reactions, dict) else {}))
+        self._partial = ""
 
     # -- pieces of the pipeline
 
@@ -141,6 +154,38 @@ class EuphonVADR:
         """Something else ended the user's turn."""
         with self._lock:
             self._listener.close_turn()
+
+    # -- reactions (Backchannel-R), only with reactions=True
+
+    def agent_said(self, text: str, new: bool = False) -> None:
+        """Text the agent is speaking; new=True when it starts speaking again."""
+        if new:
+            self._agent_line = []
+        if text:
+            self._agent_line.append(text)
+
+    def user_turn_started(self) -> None:
+        if self.reactor is not None:
+            with self._lock:
+                self.reactor.start(" ".join(self._agent_line).strip())
+                self._partial = ""
+
+    def user_said(self, text: str, final: bool) -> None:
+        """Text of the speech recogniser for the current user turn."""
+        if self.reactor is None:
+            return
+        with self._lock:
+            if final:
+                self.reactor.push(text if not self.reactor._parts else " " + text)
+                self._partial = ""
+            else:
+                self._partial = text
+
+    def reaction(self):
+        """The reaction that fits now (runs the text model: call it off the event loop)."""
+        with self._lock:
+            partial = (" " + self._partial) if self._partial and self.reactor._parts else self._partial
+            return self.reactor.react(partial=partial)
 
     def push_agent(self, pcm: bytes) -> None:
         """Add agent audio (16 kHz mono int16) as it is played."""

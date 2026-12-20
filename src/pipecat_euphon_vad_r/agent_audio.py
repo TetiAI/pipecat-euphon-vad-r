@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 from pipecat.audio.utils import create_stream_resampler
-from pipecat.frames.frames import Frame, InterruptionFrame, OutputAudioRawFrame
+from pipecat.frames.frames import BotStartedSpeakingFrame, Frame, InterruptionFrame, OutputAudioRawFrame, TTSTextFrame
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 from .engine import SAMPLE_RATE, EuphonVADR
@@ -42,6 +42,10 @@ class EuphonAgentAudioProcessor(FrameProcessor):
                 await resampler.reset()
         elif isinstance(frame, OutputAudioRawFrame) and direction == FrameDirection.DOWNSTREAM:
             await self._hear(frame)
+        elif isinstance(frame, BotStartedSpeakingFrame) and direction == FrameDirection.DOWNSTREAM:
+            self._engine.agent_said("", new=True)
+        elif isinstance(frame, TTSTextFrame) and direction == FrameDirection.DOWNSTREAM:
+            self._engine.agent_said(frame.text)  # what the agent said last helps to choose the reaction
         await self.push_frame(frame, direction)
 
     async def _hear(self, frame: OutputAudioRawFrame):

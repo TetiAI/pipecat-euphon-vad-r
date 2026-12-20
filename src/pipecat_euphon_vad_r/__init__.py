@@ -4,4 +4,4 @@ from .engine import EuphonVADR
 from .frames import EuphonEventFrame
 
 __all__ = ["EuphonEventFrame", "EuphonVADR"]
-__version__ = "0.1.1"
+__version__ = "0.2.0"

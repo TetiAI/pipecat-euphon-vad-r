@@ -63,6 +63,24 @@ class Reactions(FrameProcessor):
 
 The plugin only sends the event: it never speaks or plays anything. If your app does, the user's turn stays open. For fewer events use `EuphonVADR(options={"reaction_rate": "low"})`, and `"off"` for none.
 
+### Which reaction: Euphon Backchannel-R
+
+The event says *when* a reaction fits. To know also *which* one, add [Euphon Backchannel-R](https://huggingface.co/tetiai/euphon-backchannel-r), a small text model that follows the transcript of your STT, in 98 languages:
+
+```bash
+pip install "pipecat-euphon-vad-r[reactions]"
+```
+
+```python
+euphon = EuphonVADR(reactions=True)        # or reactions={"bits": 4} for the smaller file
+
+# in your processor:
+if isinstance(frame, EuphonEventFrame) and frame.event == "backchannel":
+    reaction = frame.data["reaction"]      # "continuer", "empathy", "positive", "ouch", ... or "none"
+```
+
+`none` means that saying nothing is better. You choose the sound or the words for each reaction, in the voice of your bot. The text model reads what the STT has given so far (place `stt` before the user aggregator, as usual) and what the bot said last.
+
 The events are listed in the [model card](https://huggingface.co/tetiai/euphon-vad-r#events).
 
 ### Settings
